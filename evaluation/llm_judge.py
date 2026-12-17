@@ -22,7 +22,7 @@ Quick start:
     python evaluation/llm_judge.py --preset sonnet                # Claude judge
 
 Presets (override any piece with --model/--provider/--base-url/--api-key-env):
-    deepseek -> deepseek-chat   via https://api.deepseek.com   (DEEPSEEK_API_KEY)
+    deepseek -> deepseek-flash  via https://api.deepseek.com   (DEEPSEEK_API_KEY)
     gpt4o    -> gpt-4o          via OpenAI                     (OPENAI_API_KEY)
     sonnet   -> claude-sonnet-5-5 via Anthropic                (ANTHROPIC_API_KEY)
 
@@ -61,7 +61,7 @@ METRICS = {
         "How well the storyboard fits THIS user's specific interests, as evidenced by their "
         "watch history.\n"
         "MULTI-FACET RULE: The user's watch history contains multiple distinct topic clusters "
-        "(e.g., Math Paradoxes, 90s/2000s Animation Nostalgia, French Comedy). A storyboard is "
+        "(e.g., Birdwatching, Jazz Piano, Home Gardening). A storyboard is "
         "considered RELEVANT (4–5/5) if it connects with ANY interest cluster the user seems "
         "genuinely interested in. It does not need to be the most frequent topic in the list.\n"
         "ANTI-REGURGITATION RULE: Merely copying or rehashing a watched video's exact premise is NOT "
@@ -78,8 +78,8 @@ METRICS = {
         "Novelty and freshness of the concept, angle, and execution, while still suiting the user.\n"
         "ANTI-REGURGITATION PENALTY: Check if the storyboard merely copies, rehashes, or retells "
         "the exact topic/premise of a specific video already in the user's history (e.g., user watched "
-        "'How Many Folds To Reach The Moon?' and the storyboard is 'Paper folding to the Moon'; or user "
-        "watched 'How to make croissants from scratch' and the storyboard is '10-minute croissant hack'). "
+        "'How Bees Make Honey' and the storyboard is 'The secret of how bees make honey'; or user "
+        "watched 'How To Tie A Bowline Knot' and the storyboard is '60-second bowline knot trick'). "
         "If so:\n"
         "- CAP Creativity at 2/5 (it is a remake, not an original creation).\n"
         "- Do NOT reward this as high personalization; true relevance requires extending the user's "
@@ -92,7 +92,8 @@ METRICS = {
     ),
     "completeness": (
         "Whether the storyboard fully specifies a producible short video: vivid visual descriptions, "
-        "producible verbatim voiceover, and coherent scene durations.\n"
+        "producible verbatim voiceover, and coherent scene durations. Judge whether what is needed is "
+        "there, not how much text there is.\n"
         "1 = major components missing or only a vague outline.\n"
         "2 = several scenes lack clear visual descriptions or voiceover, or key details are missing.\n"
         "3 = all components present but thin or uneven.\n"
@@ -111,8 +112,8 @@ METRICS = {
     "visual_grounding": (
         "How faithfully the retrieved photo asset ('Visual Asset Photo' description/alt-text "
         "from the photo link) matches the scene's desired visual description.\n"
-        "1 = completely contradictory or irrelevant photo asset (e.g., photo of a basketball court "
-        "for a scene describing writing with a pen).\n"
+        "1 = completely contradictory or irrelevant photo asset (e.g., photo of a parking lot "
+        "for a scene describing a cup of tea).\n"
         "2 = loosely or tangentially related only (e.g., generic street view when a specific food dish is described).\n"
         "3 = acceptable topical match, but misses key specific subjects or actions depicted in the scene.\n"
         "4 = strong visual match: the photo asset directly depicts the primary subject and setting.\n"
@@ -121,20 +122,39 @@ METRICS = {
     ),
 }
 
+NO_PHOTO = "[no photo retrieved]"
+MISSING_PHOTO_RULE = (
+    "MISSING PHOTOS:\n"
+    f"A scene marked 'Visual Asset Photo: {NO_PHOTO}' has no image, so the viewer sees a blank "
+    "placeholder there. Treat that scene as 1/5 when you judge visual_grounding across all scenes. "
+    "This affects visual_grounding only: do not lower any other criterion because of a missing photo.\n\n"
+)
+
+LENGTH_RULE = (
+    "LENGTH NEUTRALITY:\n"
+    "Every storyboard is for a video of about 60 seconds, so the amount of text says nothing about "
+    "quality. Ignore word count, number of scenes, how elaborate the wording is, and how long the "
+    "photo captions are. Extra detail earns credit only if a producer could not film or voice the "
+    "scene without it. A concise storyboard that gives a clear visual, voiceover, and duration for "
+    "every scene is just as complete as a longer one. Before finalizing each score, check whether it "
+    "would change if the same content were written in fewer words; if so, correct it.\n\n"
+)
+
 ABS_SYSTEM = (
     "You are a strict, impartial evaluator of short-video storyboards. Use the full range of "
     "the scales and avoid defaulting to middle or high scores. Do NOT reward length or "
     "verbosity; judge quality only. Do not guess which system produced the storyboard.\n\n"
+    + LENGTH_RULE + MISSING_PHOTO_RULE +
     "MULTI-FACET RELEVANCE DIRECTIVE:\n"
-    "The user's watch history contains multiple distinct topic clusters (e.g., Math Paradoxes, "
-    "90s/2000s Animation Nostalgia, French Comedy). A storyboard is considered RELEVANT (4–5/5) "
+    "The user's watch history contains multiple distinct topic clusters (e.g., Birdwatching, "
+    "Jazz Piano, Home Gardening). A storyboard is considered RELEVANT (4–5/5) "
     "if it connects with ANY interest cluster the user seems genuinely interested in. It does not "
     "need to be the most frequent topic in the list.\n\n"
     "ANTI-REGURGITATION PENALTY:\n"
     "Check if the storyboard merely copies, rehashes, or retells the exact topic/premise of a "
-    "specific video already in the user's history (e.g., user watched 'How Many Folds To Reach The Moon?' "
-    "and the storyboard is 'Paper folding to the Moon'; or user watched 'How to make croissants from scratch' "
-    "and the storyboard is '10-minute croissant hack'). If so:\n"
+    "specific video already in the user's history (e.g., user watched 'How Bees Make Honey' "
+    "and the storyboard is 'The secret of how bees make honey'; or user watched 'How To Tie A Bowline Knot' "
+    "and the storyboard is '60-second bowline knot trick'). If so:\n"
     "- CAP Creativity at 2/5 (it is a remake, not an original creation).\n"
     "- Do NOT reward this as high personalization; true relevance requires extending the user's "
     "taste to a FRESH angle or an UNSEEN curiosity.\n\n"
@@ -149,16 +169,17 @@ PAIR_SYSTEM = (
     "You are a strict, impartial evaluator comparing two short-video storyboards written for "
     "the same user. Evaluate each dimension independently. Do NOT reward length or verbosity. "
     "The order in which the storyboards are shown carries no information.\n\n"
+    + LENGTH_RULE + MISSING_PHOTO_RULE +
     "MULTI-FACET RELEVANCE DIRECTIVE:\n"
-    "The user's watch history contains multiple distinct topic clusters (e.g., Math Paradoxes, "
-    "90s/2000s Animation Nostalgia, French Comedy). A storyboard is considered RELEVANT if it "
+    "The user's watch history contains multiple distinct topic clusters (e.g., Birdwatching, "
+    "Jazz Piano, Home Gardening). A storyboard is considered RELEVANT if it "
     "connects with ANY interest cluster the user seems genuinely interested in. It does not need "
     "to be the most frequent topic in the list.\n\n"
     "ANTI-REGURGITATION PENALTY:\n"
     "Check if a storyboard merely copies, rehashes, or retells the exact topic/premise of a "
-    "specific video already in the user's history (e.g., user watched 'How Many Folds To Reach The Moon?' "
-    "and the storyboard is 'Paper folding to the Moon'; or user watched 'How to make croissants from scratch' "
-    "and the storyboard is '10-minute croissant hack'). If so, heavily penalize it: it is a remake/rerun, "
+    "specific video already in the user's history (e.g., user watched 'How Bees Make Honey' "
+    "and the storyboard is 'The secret of how bees make honey'; or user watched 'How To Tie A Bowline Knot' "
+    "and the storyboard is '60-second bowline knot trick'). If so, heavily penalize it: it is a remake/rerun, "
     "not an original creation. A user does NOT want to be shown a video they have already watched; "
     "true recommendation and personalization requires introducing a fresh angle, unseen curiosity, "
     "or novel extension of their taste.\n\n"
@@ -214,12 +235,12 @@ For each criterion, assign a grade on 5 (1 to 5 integer scale) to Storyboard A a
 
 1. relevance: How well the storyboard connects to ANY genuine interest cluster in the watch history (Multi-Facet Relevance) WITH A FRESH ANGLE (Anti-Regurgitation: true personalization extends the user's taste rather than remaking an already-watched video — CAP direct remakes/rehashes at 3/5 on relevance).
 2. creativity: Concept novelty, distinctive hook/angle. Penalize direct remakes/rehashes of watched videos (Anti-Regurgitation Penalty: CAP at 2/5).
-3. completeness: Full specification of vivid visual descriptions, producible verbatim voiceover, and scene durations for every scene (1-5).
+3. completeness: Full specification of vivid visual descriptions, producible verbatim voiceover, and scene durations for every scene (1-5). Judge sufficiency, not amount of detail: if both are ready to produce, give equal grades and declare a tie, even if one is longer.
 4. coherence: Narrative flow, progression, hook-to-payoff arc (1-5).
 5. visual_grounding: How faithfully the retrieved visual assets ('Visual Asset Photo') illustrate each scene's desired visual description (1-5).
 Overall: Which video would this specific user prefer to watch in their feed?
 
-Choose "tie" for any dimension only if they are genuinely indistinguishable.
+Choose "tie" for any dimension only if they are genuinely indistinguishable (for completeness, two storyboards that are both ready to produce count as indistinguishable).
 
 Write 2-4 sentences of comparative reasoning FIRST, then declare scores on 5 and winners.
 Return ONLY valid JSON, no markdown fences, in this exact format:
@@ -283,7 +304,9 @@ def render_storyboard(data: dict) -> str:
         parts = []
         if photo_desc and str(photo_desc).strip():
             parts.append(str(photo_desc).strip())
-        if photo_alt and str(photo_alt).strip():
+        # Alt text only as a fallback: agentic alt text carries a '(Source: ...)' suffix that the
+        # baseline never has, so showing both would reveal which system made the storyboard.
+        if not parts and photo_alt and str(photo_alt).strip():
             cleaned_alt = re.sub(r"\s*\(Photo by [^)]+\)", "", str(photo_alt).strip())
             if cleaned_alt and (not photo_desc or cleaned_alt.lower() != str(photo_desc).strip().lower()):
                 parts.append(cleaned_alt)
@@ -291,8 +314,10 @@ def render_storyboard(data: dict) -> str:
 
         lines.append(f"Scene {idx} ({dur}s):")
         lines.append(f"  Visual: {desc}")
-        if image_desc:
-            lines.append(f"  Visual Asset Photo: {image_desc}")
+        if not image_desc:
+            has_image = s.get("image_url") or img_map.get(ref, {}).get("url")
+            image_desc = "[photo retrieved, no caption available]" if has_image else NO_PHOTO
+        lines.append(f"  Visual Asset Photo: {image_desc}")
         if subtitle:
             lines.append(f"  Subtitle: {subtitle}")
         lines.append(f"  Voiceover: {voiceover}")
@@ -417,6 +442,9 @@ class OpenAICompatJudge:
 
     def __call__(self, system, prompt, retries=5):
         extra = {"response_format": {"type": "json_object"}} if self.json_mode else {}
+        if self.model.startswith("deepseek"):
+            # DeepSeek thinks by default, which ignores temperature and can use up max_tokens.
+            extra["extra_body"] = {"thinking": {"type": "disabled"}}
         for attempt in range(retries):
             try:
                 r = self.client.chat.completions.create(
@@ -471,7 +499,7 @@ class StubJudge:
 
 
 PRESETS = {
-    "deepseek": dict(provider="openai", model="deepseek-chat", base_url="https://api.deepseek.com",
+    "deepseek": dict(provider="openai", model="deepseek-flash", base_url="https://api.deepseek.com",
                      api_key_env="DEEPSEEK_API_KEY"),
     "gpt4o": dict(provider="openai", model="gpt-4o", base_url=None, api_key_env="OPENAI_API_KEY"),
     "sonnet": dict(provider="anthropic", model="claude-sonnet-5-5", base_url=None,
@@ -655,7 +683,60 @@ def wilcoxon_p(a, b):
         return None
 
 
-def summarize(abs_recs, pair_recs, users, texts, out_dir, human_csv):
+def person_of(uid: str) -> str:
+    """alice_part2 -> alice, so one participant's slices are not counted as separate people."""
+    return re.sub(r"_part\d+$", "", uid, flags=re.IGNORECASE)
+
+
+def sign_flip_p(diffs, n_mc=100_000, seed=0):
+    """Two-sided paired permutation test on per-person differences (exact up to 16 people)."""
+    obs, n = abs(sum(diffs)) - 1e-9, len(diffs)
+    if n <= 16:
+        hits = sum(abs(sum(d if bits >> i & 1 else -d for i, d in enumerate(diffs))) >= obs
+                   for bits in range(2 ** n))
+        return hits / 2 ** n
+    rng = random.Random(seed)
+    hits = sum(abs(sum(d if rng.random() < 0.5 else -d for d in diffs)) >= obs for _ in range(n_mc))
+    return (hits + 1) / (n_mc + 1)
+
+
+def per_person_rows(abs_recs, pair_recs, exclude=()):
+    """Average each person's slices (and both A/B orders) first, then test across people."""
+    rows, excluded = [], {e.lower() for e in exclude}
+
+    def add(kind, name, by_person, centre):
+        vals = [statistics.mean(v) for v in by_person.values()]
+        if len(vals) < 2:
+            return
+        lo, hi = bootstrap_ci(vals)
+        diffs = [v - centre for v in vals]
+        rows.append({"test": kind, "dimension": name, "n_people": len(vals), "mean": statistics.mean(vals),
+                     "ci_lo": lo, "ci_hi": hi, "sign_flip_p": sign_flip_p(diffs),
+                     "people_for_agentic": sum(d > 1e-9 for d in diffs),
+                     "people_for_baseline": sum(d < -1e-9 for d in diffs)})
+
+    for m in METRICS:
+        cell = {}
+        for r in abs_recs:
+            cell.setdefault((r["user"], r["system"]), []).append(r["scores"][m]["score"])
+        by_person = {}
+        for u in sorted({k[0] for k in cell}):
+            if person_of(u).lower() not in excluded and (u, "agentic") in cell and (u, "baseline") in cell:
+                by_person.setdefault(person_of(u), []).append(
+                    statistics.mean(cell[(u, "agentic")]) - statistics.mean(cell[(u, "baseline")]))
+        add("score_difference", m, by_person, 0.0)
+    for dim in list(CRITERIA) + ["overall"]:
+        by_person = {}
+        for r in sorted(pair_recs, key=lambda x: x["user"]):
+            if person_of(r["user"]).lower() not in excluded:
+                w = r["overall_winner"] if dim == "overall" else r["criteria_winners"][dim]
+                by_person.setdefault(person_of(r["user"]), []).append(
+                    {"agentic": 1.0, "tie": 0.5, "baseline": 0.0}[w])
+        add("agentic_vote_share", dim, by_person, 0.5)
+    return rows
+
+
+def summarize(abs_recs, pair_recs, users, texts, out_dir, human_csv, report_without=()):
     lines = []
 
     def log(s=""):
@@ -791,20 +872,64 @@ def summarize(abs_recs, pair_recs, users, texts, out_dir, human_csv):
     uw = list(user_winner.values())
     log(f"Per-user majority (overall): agentic {uw.count('agentic')} | baseline {uw.count('baseline')} | tie {uw.count('tie')}")
 
+    person_csv = []
+    for label, exclude in [("all people", ())] + ([("without " + ", ".join(report_without), report_without)]
+                                                  if report_without else []):
+        p_rows = per_person_rows(abs_recs, pair_recs, exclude)
+        if not p_rows:
+            continue
+        log()
+        log("=" * 98)
+        log(f"PER-PERSON STATISTICS, {label} (n = {p_rows[0]['n_people']}) -> report these p-values")
+        log("=" * 98)
+        log(f"{'test':<20}{'dimension':<18}{'mean':>7}{'95% CI':>18}{'p':>9}{'for agentic':>13}{'for baseline':>14}")
+        for x in p_rows:
+            share = x["test"] == "agentic_vote_share"
+            fmt = (lambda v: f"{v:.1%}") if share else (lambda v: f"{v:+.2f}")
+            ci = f"[{fmt(x['ci_lo'])}, {fmt(x['ci_hi'])}]"
+            log(f"{x['test']:<20}{x['dimension']:<18}{fmt(x['mean']):>7}{ci:>18}{x['sign_flip_p']:>9.4f}"
+                f"{x['people_for_agentic']:>13}{x['people_for_baseline']:>14}")
+            person_csv.append({"people": label, **x})
+    if person_csv:
+        with (out_dir / "summary_per_person.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(person_csv[0]))
+            w.writeheader()
+            w.writerows(person_csv)
+
     log()
     log("=" * 78)
     log("LENGTH CHECK (verbosity-bias diagnostic)")
     log("=" * 78)
     for s in ("agentic", "baseline"):
         log(f"{s:<10} mean words in judged text: {statistics.mean(len(texts[(u, s)].split()) for u in users):.0f}")
+    # Near 50% = no sign of length bias. Agentic texts run longer, so read this next to the win rates.
+    for dim in ("completeness", "coherence", "overall"):
+        longer = decided = 0
+        for r in pair_recs:
+            w = r["overall_winner"] if dim == "overall" else r["criteria_winners"][dim]
+            n = {s: len(texts[(r["user"], s)].split()) for s in ("agentic", "baseline")}
+            if w != "tie" and n["agentic"] != n["baseline"]:
+                decided += 1
+                longer += w == max(n, key=n.get)
+        if decided:
+            log(f"{dim:<13} longer storyboard won {longer}/{decided} decided comparisons ({longer / decided:.0%})")
 
     if human_csv:
         log()
         log("=" * 78)
         log("JUDGE vs HUMAN AGREEMENT")
         log("=" * 78)
-        with open(human_csv, newline="", encoding="utf-8") as f:
-            human = {r["user_id"].strip(): r["winner"].strip().lower() for r in csv.DictReader(f)}
+        # Accepts user_id,winner or human_eval_unblinded.csv (slice_name,pairwise_winner) from
+        # prepare_human_eval.py. utf-8-sig handles the BOM Excel adds on Windows.
+        human = {}
+        with open(human_csv, newline="", encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                uid = (r.get("user_id") or r.get("slice_name") or "").strip()
+                if uid:
+                    human[uid] = (r.get("winner") or r.get("pairwise_winner") or "").strip().lower()
+        unmatched = sorted(set(human) - set(user_winner))
+        if unmatched:
+            log(f"[warn] survey rows with no judged storyboard pair: {', '.join(unmatched)}")
         pairs = [(user_winner[u], h) for u, h in human.items()
                  if user_winner.get(u) in ("agentic", "baseline") and h in ("agentic", "baseline")]
         log(f"Agreement on {len(pairs)} overlapping users: "
@@ -847,7 +972,9 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--skip-absolute", action="store_true")
     ap.add_argument("--skip-pairwise", action="store_true")
-    ap.add_argument("--human-votes", type=Path, default=None, help="CSV: user_id,winner(agentic|baseline).")
+    ap.add_argument("--human-votes", type=Path, default=None, help="CSV: user_id,winner(agentic|baseline|tie), or human_eval_unblinded.csv.")
+    ap.add_argument("--report-without", nargs="+", default=[], metavar="PERSON",
+                    help="Also report per-person statistics without these people (e.g. charles).")
     ap.add_argument("--price-in", type=float, default=None, help="USD per 1M input tokens (cost estimate).")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), type=Path, default=None,
                     help="Compare two specific storyboard JSON files side-by-side.")
@@ -962,7 +1089,7 @@ def main():
     }
     (run_dir / "run_config.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    summarize(abs_recs, pair_recs, users, texts, run_dir, args.human_votes)
+    summarize(abs_recs, pair_recs, users, texts, run_dir, args.human_votes, args.report_without)
     print(f"\nTokens this invocation: {USAGE['in']:,} in / {USAGE['out']:,} out over {USAGE['calls']} calls"
           + (f" (~${cost:.4f})" if cost is not None else "  (pass --price-in/--price-out for a $ estimate)"))
     print(f"Wrote results to {run_dir}/  -> log tokens/cost in docs/project_tracker.md")

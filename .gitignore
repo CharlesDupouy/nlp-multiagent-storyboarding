@@ -25,7 +25,7 @@ outputs/*.mp4
 *.mp4
 
 # Data (may contain personal info)
-data/user_histories/*.json
+data
 !data/user_histories/example.json
 
 # Editor
