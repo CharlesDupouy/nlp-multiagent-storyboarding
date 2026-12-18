@@ -61,8 +61,19 @@ def search_knowledge(
             return news_results
 
     # -----------------------------------------------------------------------
-    # Tier 2: Evergreen Lore / Encyclopedia / Technical (Wikipedia / Tavily)
+    # Tier 2: Evergreen Lore / Documented Cases / Technical (Serper Web / Wikipedia / Tavily)
+    # Querying Google Web Search via Serper first prevents MediaWiki OR-search
+    # from returning off-topic articles and short-circuiting factual retrieval.
     # -----------------------------------------------------------------------
+    serper_key = os.getenv("SERPER_API_KEY")
+    if serper_key and os.getenv("NEWS_API_PROVIDER", "newsapi").lower() != "mock":
+        try:
+            serper_results = _serper_search(clean_q, max_results, api_key=serper_key)
+            if serper_results:
+                return serper_results
+        except Exception as e:
+            print(f"[TOOL WARNING] Serper search error: {e}")
+
     wiki_results = _wikipedia_search(clean_q, max_results)
     if wiki_results:
         return wiki_results

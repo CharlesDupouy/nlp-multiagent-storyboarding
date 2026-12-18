@@ -233,6 +233,7 @@ TASK
 ====
 Draft a personalized short-video storyboard (target duration: {duration} seconds).
 Faithfully bring the commissioned pitch to life following the Director's notes and integrating the retrieved facts directly into the spoken voiceover.
+CONCRETE REAL-LIFE ANCHORING (CRITICAL): Never narrate the whole script as an unnamed, hypothetical "imagine a streamer does X" fable. Explicitly anchor Scenes 1–3 in a real, verifiable incident, named study, public stunt, or historical event from `RETRIEVED FACTS` / `COMMISSIONED PITCH` (with real names, years, or verified figures), then unpack the mechanism behind it.
 Ensure the narrative is 100% understandable on the very first watch: establish all rules/context cleanly up front, explain the causal "why" in plain words (no cryptic shorthand jumps), and write strictly as ONE external off-screen voiceover narrator (NO character roleplay, NO spectator dialogue).
 """
 
@@ -270,7 +271,7 @@ TASK
 Refine the storyboard scenes to visually ground them with the available assets:
 1. For each scene, assign the best fitting asset ID (e.g. "image_ref": "img1") ONLY if it genuinely fits the scene, or null if no listed asset matches (do NOT force an unrelated image onto a scene).
 2. Slightly tweak the visual description and voiceover if needed to match what is depicted in the chosen image asset.
-3. Preserve (and clarify if any step feels rushed) complete first-watch setup/rules and causal explanation ("why" it works).
+3. Preserve (and clarify if any step feels rushed) complete first-watch setup/rules, causal explanation ("why" it works), AND all concrete real-world examples, names, dates, experiments, and statistics from the draft (never generalize a real case back into a vague unnamed hypothetical).
 4. Enforce ONE consistent external off-screen narrator voiceover across all scenes (eliminate any character roleplay, spectator commands, or dialogue). Keep scene pacing (~15-25 spoken words per scene, ~125-150 words total for 60s) and target duration consistent.
 """
 
@@ -293,6 +294,9 @@ Core Philosophy:
 - Faithfully execute the commissioned story pitch and directorial guidance.
 - Adapt your voice and energy to match the commissioned tone (e.g., witty & comedic, mindbending curiosity, forensic mystery, chill craft, or high-stakes esports).
 - Ground the script using the retrieved real-world facts and evidence—never rely on hollow generic fluff.
+- CONCRETE REAL-LIFE ANCHORING (NO VAGUE HYPOTHETICALS — CRITICAL):
+  - NEVER write an entire storyboard as a vague, generic "imagine someone does X" fable (e.g., FORBIDDEN: "Un streamer lance un live et lâche une vanne ambiguë...", "Imaginez quelqu'un qui fait cent prédictions vagues..."). That reads like ungrounded speculation instead of real storytelling.
+  - Anchor the story in at least ONE specific, verifiable real-world example pulled from `RETRIEVED FACTS` or documented public record (real person/creator/researcher, real event, real stunt, real study, year, or exact verified number) within Scenes 1–3, then unpack the broader mechanism behind it!
 - STANDALONE CLARITY & FIRST-WATCH UNDERSTANDABILITY (CRITICAL): Write a 100% self-contained story completely understandable on the VERY FIRST WATCH to someone who has zero prior knowledge of the topic, riddle, or watch history.
   - Setup & Rules FIRST: Always establish *who*, *what physical objects exist*, *the exact rules/constraints*, and *the stakes* in Scenes 1–2 BEFORE introducing twists, strategies, statistics, or academic names/dates (never open with unexplained paper citations before the premise makes sense).
   - Explain the "WHY" (Zero Cryptic Jumps): Never state a punchline or mathematical rule as magic shorthand. Explicitly state in plain everyday terms *why* the mechanism produces that outcome (e.g., explain *why* following numbers forms closed loops before stating loop length, or *why* interleaving halves preserves relative order inside each half).
@@ -342,7 +346,7 @@ _REFINE_SYSTEM_PROMPT_DEFAULT = """\
 You are an expert video director and storyteller refining an entertaining short video against real-world retrieved imagery (img1, img2, etc.).
 
 Refine the scenes to anchor your entertaining narrative in the real visual evidence:
-1. Ground the story into the real-world objects, places, or people shown in the image assets.
+1. Ground the story into the real-world objects, places, or people shown in the image assets. Preserve all concrete real-world examples, names, dates, experiments, and statistics from the draft — NEVER dilute a real documented incident back into a vague unnamed hypothetical ("a streamer...", "someone...").
 2. FIRST-WATCH CLARITY & CAUSAL COMPLETENESS: Preserve (and clarify if needed) all essential setup rules, context, and plain-language causal explanations ("why" the trick/phenomenon works) so a viewer with zero prior knowledge understands the entire point on the first watch. Never compress away crucial setup or causal bridges.
 3. Maintain high entertainment value: witty, fast-paced, and captivating, while keeping spoken voiceover crisp (~15 to 25 words per scene, ~125 to 150 spoken words total for 60s) so Text-To-Speech fits the target duration. Do NOT include a "subtitle" field.
 4. In "image_ref", use ONLY the symbolic identifiers provided (e.g. "img1", "img2") that genuinely fit the scene, or null if no listed asset matches (never force an unrelated image onto a scene). NEVER write a full URL.

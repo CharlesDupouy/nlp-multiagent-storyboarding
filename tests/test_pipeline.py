@@ -1469,6 +1469,53 @@ class TestPipeline(unittest.TestCase):
             self.assertEqual(analysis["pairwise_votes"], {"agentic": 2, "baseline": 0, "tie": 1})
             self.assertAlmostEqual(analysis["win_rate_excl_ties"], 1.0)
 
+    def test_concrete_real_life_anchoring_and_serper_knowledge_routing(self):
+        import os
+        from unittest.mock import patch
+        from src.agents.director_agent import _DIRECTOR_SYSTEM_PROMPT, _DIRECTOR_SYSTEM_PROMPT_DEFAULT
+        from src.agents.knowledge_retriever_agent import (
+            _TARGETED_RESEARCH_SYSTEM_PROMPT,
+            _TARGETED_RESEARCH_SYSTEM_PROMPT_DEFAULT,
+        )
+        from src.agents.scriptwriter_agent import (
+            _DRAFT_SYSTEM_PROMPT,
+            _DRAFT_SYSTEM_PROMPT_DEFAULT,
+            _REFINE_SYSTEM_PROMPT,
+            _REFINE_SYSTEM_PROMPT_DEFAULT,
+        )
+        from src.agents.writers_room_agent import _WRITERS_ROOM_SYSTEM_PROMPT, _WRITERS_ROOM_SYSTEM_PROMPT_DEFAULT
+        from src.tools.knowledge_tool import search_knowledge
+
+        # All prompt registries & code defaults enforce concrete real-world examples (zero vague hypotheticals)
+        for txt_name, loaded, default, marker in [
+            ("writers_room.txt", _WRITERS_ROOM_SYSTEM_PROMPT, _WRITERS_ROOM_SYSTEM_PROMPT_DEFAULT, "CONCRETE REAL-LIFE ANCHOR"),
+            ("director.txt", _DIRECTOR_SYSTEM_PROMPT, _DIRECTOR_SYSTEM_PROMPT_DEFAULT, "Concrete Real-Life Evidence"),
+            ("news_targeted_research.txt", _TARGETED_RESEARCH_SYSTEM_PROMPT, _TARGETED_RESEARCH_SYSTEM_PROMPT_DEFAULT, "MANDATORY REAL-LIFE CASE QUERY"),
+            ("scriptwriter_draft.txt", _DRAFT_SYSTEM_PROMPT, _DRAFT_SYSTEM_PROMPT_DEFAULT, "CONCRETE REAL-LIFE ANCHORING"),
+            ("scriptwriter_refine.txt", _REFINE_SYSTEM_PROMPT, _REFINE_SYSTEM_PROMPT_DEFAULT, "real-world examples"),
+        ]:
+            self.assertIn(marker, loaded, f"{txt_name} missing concrete real-life anchor instruction")
+            self.assertIn(marker, default, f"{txt_name} default constant out of sync")
+
+        # Knowledge search prefers Serper Web Search on encyclopedia/technical when SERPER_API_KEY is active
+        fake_serper = [{"headline": "Derren Brown The System 2008", "summary": "Coin flip stunt", "url": "https://ex.com/db"}]
+        fake_wiki = [{"headline": "Wikipedia: Coin", "summary": "Generic coin", "url": "https://en.wikipedia.org/wiki/Coin"}]
+        with patch.dict(os.environ, {"SERPER_API_KEY": "fake_key", "NEWS_API_PROVIDER": "newsapi"}, clear=False), \
+             patch("src.tools.knowledge_tool._serper_search", return_value=fake_serper) as m_serper, \
+             patch("src.tools.knowledge_tool._wikipedia_search", return_value=fake_wiki) as m_wiki:
+            res = search_knowledge("Derren Brown The System 2008", domain="encyclopedia", max_results=2)
+        self.assertEqual(res, fake_serper)
+        self.assertEqual(m_serper.call_count, 1)
+        self.assertEqual(m_wiki.call_count, 0)
+
+        # Falls back cleanly to Wikipedia when Serper returns empty
+        with patch.dict(os.environ, {"SERPER_API_KEY": "fake_key", "NEWS_API_PROVIDER": "newsapi"}, clear=False), \
+             patch("src.tools.knowledge_tool._serper_search", return_value=[]), \
+             patch("src.tools.knowledge_tool._wikipedia_search", return_value=fake_wiki) as m_wiki2:
+            res2 = search_knowledge("origami mathematics", domain="technical", max_results=1)
+        self.assertEqual(res2, fake_wiki)
+        self.assertEqual(m_wiki2.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

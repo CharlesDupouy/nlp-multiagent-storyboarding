@@ -28,7 +28,8 @@ outputs/*.mp4
 data
 !data/user_histories/example.json
 
-# Editor
+# Editor & local agent skills
 .vscode/
 .idea/
 *.swp
+.agents/

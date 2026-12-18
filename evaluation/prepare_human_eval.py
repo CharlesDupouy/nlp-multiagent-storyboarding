@@ -321,8 +321,8 @@ def _find_metric_col(headers: list[str], pair_num: int, slot: str, metric_patter
 
 def _find_winner_col(headers: list[str], pair_num: int) -> str | None:
     pair_re = re.compile(rf"\bpaire?s?\s*{pair_num}\b", re.IGNORECASE)
-    win_re = re.compile(r"(rather watch|winner|prefer|préférez|gagnant|meilleure)", re.IGNORECASE)
-    slot_score_re = re.compile(r"\bvid[eé]os?\s*[ab]\s*[:\-—]", re.IGNORECASE)
+    win_re = re.compile(r"(rather watch|winner|prefer|préférez|gagnant|meilleure|comparison)", re.IGNORECASE)
+    slot_score_re = re.compile(r"\bvid[eé]os?\s*[ab]\s*[:\-—\[]", re.IGNORECASE)
     for col in headers:
         if pair_re.search(col) and win_re.search(col) and not slot_score_re.search(col):
             return col
@@ -378,10 +378,17 @@ def analyze_form_responses(
     skipped_rows: list[str] = []
 
     for row in rows:
-        pid = (row.get(p_col) or "").strip()
+        raw_pid = (row.get(p_col) or "").strip()
+        pid = raw_pid
         if pid not in participants_key:
-            skipped_rows.append(pid or "<empty>")
-            continue
+            low_pid = pid.lower()
+            if low_pid in participants_key:
+                pid = low_pid
+            elif low_pid.split() and low_pid.split()[0] in participants_key:
+                pid = low_pid.split()[0]
+            else:
+                skipped_rows.append(raw_pid or "<empty>")
+                continue
 
         for p_info in participants_key[pid].get("pairs", []):
             pnum = int(p_info["pair_num"])

@@ -54,8 +54,9 @@ DIRECTORIAL NOTES:
 {director_notes or 'Find compelling facts, verified details, and fresh angles.'}
 
 TASK:
-Formulate {self.num_queries} specific search queries to retrieve verifiable real-world facts, dates, controversy details, or proof points to back up this specific story.
-Choose the best target domain for each query: "news" for breaking/current events, "encyclopedia" for pop-culture lore/history, or "technical" for scientific/mathematical mechanisms.
+Formulate {self.num_queries} crisp search queries (3–7 focused keywords each) to retrieve verifiable real-world facts, dates, named public incidents, published studies, or proof points to back up this specific story.
+Include at least 1–2 queries targeting concrete documented real-life cases or named historical experiments (never only abstract textbook definitions).
+Choose the best target domain for each query: "news" for breaking/current events, "encyclopedia" for pop-culture lore/documented incidents/history, or "technical" for scientific/mathematical/psychology experiments and exact numbers.
 """
             system_prompt = _TARGETED_RESEARCH_SYSTEM_PROMPT
         else:
@@ -186,10 +187,11 @@ Guidelines:
 - Align directly with the Director's instructions and the winning concept.
 - Select the best target domain for each query:
   * "news": for breaking events, current 2026/recent controversies, or active developments.
-  * "encyclopedia": for pop-culture lore, cartoon history, banned episode records, origins, or cultural anecdotes.
-  * "technical": for scientific mechanisms, math paradoxes, engineering data, or exact numbers.
-- Formulate queries with concrete search keywords (e.g., "Dexter's Laboratory Rude Removal banned episode 1998", "paper folding exponential growth 42 times thickness").
-- Target exact evidence: real names, broadcast dates, quotes, statistics, or counterintuitive mechanisms.
+  * "encyclopedia": for pop-culture lore, cartoon history, banned episode records, documented incidents, or cultural anecdotes.
+  * "technical": for scientific mechanisms, math paradoxes, psychology experiments, engineering data, or exact numbers.
+- Keep each query crisp and search-engine friendly (3 to 7 focused keywords — avoid long 12+ word essay sentences).
+- MANDATORY REAL-LIFE CASE QUERY: Never spend all 3 queries on abstract dictionary/concept definitions alone (e.g., never search only "selection bias definition"). At least 1 to 2 queries MUST search for specific, documented real-world incidents, famous public stunts, historical events, or named published experiments that prove the premise in reality (e.g., "Derren Brown The System coin flip 2008", "Abraham Wald WWII survivorship bias planes", "Dexter Rude Removal banned 1998").
+- Target exact evidence: real names, dates, places, quotes, statistics, or counterintuitive outcomes.
 
 Return ONLY valid JSON in this format:
 {

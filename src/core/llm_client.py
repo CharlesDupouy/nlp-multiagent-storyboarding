@@ -307,7 +307,7 @@ def chat_completion(
     ticker = threading.Thread(target=_heartbeat, daemon=True)
     ticker.start()
     try:
-        max_attempts = 2
+        max_attempts = 3
         response = None
         for attempt in range(1, max_attempts + 1):
             try:
@@ -318,9 +318,10 @@ def chat_completion(
                     raise
                 print(
                     f"   ⚠ [LLM] {resolved_model} attempt {attempt} failed "
-                    f"({type(exc).__name__}: {exc}); retrying once...",
+                    f"({type(exc).__name__}: {exc}); retrying in {3 * attempt}s...",
                     flush=True,
                 )
+                time.sleep(3.0 * attempt)
     finally:
         stop_ticker.set()
         ticker.join(timeout=0.2)
