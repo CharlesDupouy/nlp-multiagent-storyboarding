@@ -1,5 +1,4 @@
-# requirements.txt
-# Pin versions once the project stabilises; these are starting points.
+# requirements.txt — Python dependencies for COMP 4221 Multi-Agent Storyboarding
 
 # LLM client (OpenAI-compatible — works with DeepSeek)
 openai>=1.30.0

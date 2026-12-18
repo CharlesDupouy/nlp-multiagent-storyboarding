@@ -2,38 +2,35 @@
 
 **COMP 4221: Introduction to NLP — Fall 2026 (HKUST)**  
 **Team:** Charles Dupouy · Antoine Lepin · Max Robertson  
-**Final Report (LaTeX):** [`Assignment/report.tex`](Assignment/report.tex) ([`references.bib`](Assignment/references.bib)) · **Proposal:** [`docs/proposal.pdf`](docs/proposal.pdf)  
 **Live Watch-History Collector:** [https://charlesdupouy.github.io/nlp-multiagent-storyboarding/](https://charlesdupouy.github.io/nlp-multiagent-storyboarding/)
 
 ---
 
 ## Overview
 
-This repository contains the complete codebase, versioned prompt registry, controlled single-agent baseline, automated `gpt-4o` $AB/BA$ LLM-as-a-judge framework, blind human evaluation packager, and neural video sketch renderer for our COMP 4221 capstone project.
-
-Given a user's YouTube Shorts watch history, a **7-phase sequential blackboard multi-agent pipeline** (hybrid `deepseek-chat` + `deepseek-reasoner` routing) synthesizes a personalized, factually anchored, visually grounded 60-second short-video storyboard and renders it into a narrated MP4 video sketch.
+This repository contains the complete reproducibility package for our COMP 4221 capstone project: a **7-phase sequential blackboard multi-agent pipeline** (hybrid `deepseek-chat` + `deepseek-reasoner` routing) that synthesizes personalized, factually anchored, visually grounded 60-second short-video storyboards from YouTube Shorts watch histories, alongside a capability-matched single-agent baseline, an automated `gpt-4o` $AB/BA$ LLM-as-a-judge evaluator, a blind human A/B packager/analyzer, and a neural video sketch renderer.
 
 ---
 
-## Quick Start & Reproduction (For TAs)
+## Quick Start & Reproduction
 
 ```bash
 # 1. Install dependencies (Python 3.10+, ffmpeg required for MP4 rendering)
 pip install -r requirements.txt
 
-# 2. Configure API keys (copy template and fill in keys)
+# 2. Configure API keys
 cp .env.example .env
 # Required for generation: DEEPSEEK_API_KEY, SERPER_API_KEY
 # Optional / Evaluation:   OPENAI_API_KEY (for gpt-4o judge), NEWSAPI_KEY
 
-# 3. Run the offline unit test suite (49 tests, zero API calls)
+# 3. Run the offline unit test suite (zero API calls)
 python3 -m unittest discover tests
 
 # 4. Generate a paired Multi-Agent vs. Single-Agent Baseline comparison on example.json
 python3 main.py --history data/user_histories/example.json
 python3 main.py --history data/user_histories/example.json --baseline
 
-# 5. Render storyboard JSONs into 60s narrated MP4 video sketches (Edge-TTS + subtitles/footer)
+# 5. Render storyboard JSONs into 60s narrated MP4 video sketches (Edge-TTS + visual footer)
 python3 storyboard_to_video.py outputs/example/agentic/agentic_storyboard_*.json
 python3 storyboard_to_video.py outputs/example/baseline/baseline_storyboard_*.json
 
@@ -42,7 +39,7 @@ python3 evaluation/llm_judge.py --dry-run          # zero-cost plumbing verifica
 python3 evaluation/llm_judge.py --preset gpt4o     # reproduces the paper's GPT-4o benchmark
 ```
 
-> **Privacy Note:** Real participant watch histories (`data/user_histories/*.json`) and rendered participant outputs (`outputs/*`) are excluded from version control via `.gitignore` to protect participant privacy. [`data/user_histories/example.json`](data/user_histories/example.json) is included for full end-to-end reproduction.
+> **Privacy Note:** Real participant watch histories (`data/user_histories/*.json`) and rendered participant outputs (`outputs/*`) are excluded via `.gitignore` to protect participant privacy. [`data/user_histories/example.json`](data/user_histories/example.json) is included for full end-to-end reproduction.
 
 ---
 
@@ -52,7 +49,7 @@ python3 evaluation/llm_judge.py --preset gpt4o     # reproduces the paper's GPT-
 .
 ├── main.py                              # CLI entry point (--history, --baseline, --config)
 ├── storyboard_to_video.py               # Renders storyboard JSON -> 60s MP4 sketch (neural TTS + visual footer)
-├── requirements.txt                     # Pinned Python dependencies
+├── requirements.txt                     # Python dependencies
 ├── .env.example                         # Environment variable template (API keys)
 ├── configs/
 │   └── config.yaml                      # Model routing (DeepSeek V3/R1), reasoning_effort, pipeline settings
@@ -95,22 +92,11 @@ python3 evaluation/llm_judge.py --preset gpt4o     # reproduces the paper's GPT-
 ├── data/
 │   └── user_histories/
 │       └── example.json                 # Sample watch history for reproduction
-├── Assignment/
-│   ├── report.tex                       # Final 6-page LaTeX report
-│   ├── references.bib                   # Verified BibTeX bibliography
-│   ├── main.tex                         # Official course assignment brief
-│   └── report_template.tex              # Official LaTeX template
-├── docs/
-│   ├── proposal.pdf                     # Original project proposal
-│   ├── project_tracker.md               # Living research log (decisions, costs, error case studies)
-│   ├── index.html & collector.js        # Live GitHub Pages client-side watch-history collector
-│   └── human_eval/                      # Bilingual EN/FR participant guides & researcher study protocol
-├── tools/
-│   ├── benchmark_image_apis.py          # Visual search API benchmark script (Openverse vs. Wikimedia vs. Serper)
-│   └── history_collector/               # Source copy of the bookmarklet collector
+├── docs/                                # GitHub Pages static site for client-side watch-history export
+│   ├── index.html                       # Bookmarklet installation page
+│   └── collector.js                     # Client-side YouTube Shorts history exporter
 └── tests/
-    ├── test_pipeline.py                 # 49 unit tests (state, tools, agents, baseline, judge, human eval)
-    └── test_image_api_benchmark.py      # Unit tests for image API benchmarking utilities
+    └── test_pipeline.py                 # Offline unit tests (state, tools, agents, baseline, judge, human eval)
 ```
 
 ---

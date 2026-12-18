@@ -33,3 +33,12 @@ data
 .idea/
 *.swp
 .agents/
+
+# Local development & drafting files (kept locally, excluded from deliverable repo)
+GEMINI.md
+Assignment/
+docs/project_tracker.md
+docs/proposal.pdf
+docs/human_eval/
+tools/
+tests/test_image_api_benchmark.py
