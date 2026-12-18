@@ -34,7 +34,7 @@ python3 main.py --history data/user_histories/example.json --baseline
 python3 storyboard_to_video.py outputs/example/agentic/agentic_storyboard_*.json
 python3 storyboard_to_video.py outputs/example/baseline/baseline_storyboard_*.json
 
-# 6. Run the automated AB/BA position-debiased LLM-as-a-Judge
+# 6. Run the automated AB/BA position-debiased LLM-as-a-Judge (after generating pairs in step 4)
 python3 evaluation/llm_judge.py --dry-run          # zero-cost plumbing verification
 python3 evaluation/llm_judge.py --preset gpt4o     # reproduces the paper's GPT-4o benchmark
 ```

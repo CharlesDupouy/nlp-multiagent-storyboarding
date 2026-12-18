@@ -3,6 +3,7 @@ Basic smoke tests for the pipeline data structures and tools.
 Run with: python3 -m unittest discover tests
 """
 
+import os
 import unittest
 from pathlib import Path
 import tempfile
@@ -11,6 +12,19 @@ from src.tools.youtube_tool import extract_video_id
 
 
 class TestPipeline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._orig_deepseek_key = os.environ.get("DEEPSEEK_API_KEY")
+        if not cls._orig_deepseek_key:
+            os.environ["DEEPSEEK_API_KEY"] = "test-offline-dummy-key"
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._orig_deepseek_key is None:
+            os.environ.pop("DEEPSEEK_API_KEY", None)
+        else:
+            os.environ["DEEPSEEK_API_KEY"] = cls._orig_deepseek_key
+
     def test_shared_state_initialization(self):
         state = SharedState(
             user_history=UserHistory(videos=[
